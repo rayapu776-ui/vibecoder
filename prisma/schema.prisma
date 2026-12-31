@@ -13,15 +13,18 @@ enum UserRole{
 }
 
 model User {
-  id         String    @id @default(cuid()) @map("_id")
-  name       String?
-  email      String    @unique
-  image      String?
-  accounts   Account[]
-  role       UserRole @default(USER)
+  id            String        @id @default(cuid()) @map("_id")
+  name          String?
+  email         String        @unique
+  emailVerified DateTime?
+  passwordHash  String?
+  image         String?
+  accounts      Account[]
+  authSessions  AuthSession[]
+  role          UserRole      @default(USER)
 
-  createAt   DateTime @default(now())
-  updateAt   DateTime @updatedAt
+  createAt      DateTime      @default(now())
+  updateAt      DateTime      @updatedAt
 }
 
 model Account {
@@ -42,4 +45,29 @@ model Account {
  
   @@unique([provider, providerAccountId])
   @@map("accounts")
+}
+
+model AuthSession {
+  id                String    @id @default(cuid()) @map("_id")
+  userId            String
+  sessionTokenHash  String    @unique
+  refreshTokenHash  String
+  userAgent         String?
+  expiresAt         DateTime
+  lastUsedAt        DateTime  @default(now())
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model EmailVerificationOtp {
+  id         String   @id @default(cuid()) @map("_id")
+  email      String   @unique
+  codeHash   String
+  attempts   Int      @default(0)
+  expiresAt  DateTime
+  lastSentAt DateTime @default(now())
+  createdAt  DateTime @default(now())
 }

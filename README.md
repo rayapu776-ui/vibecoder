@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vibecoder
 
-## Getting Started
+Vibecoder uses a Next.js web app and a separate Express 5 authentication API backed by MongoDB and Prisma.
 
-First, run the development server:
+## Local setup
+
+```bash
+npm install
+```
+
+Copy `.env.example` to `.env`, then configure the MongoDB URL, three independent secrets (each at least 32 characters), and Gmail OAuth2 credentials. The Gmail refresh token must have the `https://mail.google.com/` scope for SMTP delivery.
+
+Create the MongoDB collections and indexes:
+
+```bash
+npm run db:push
+```
+
+Run both the Next.js UI and Express API together:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The web app is available at `http://localhost:3000`; `/api/auth/*` is proxied to the Express API on port 4000. The API can be started separately with `npm run dev:auth`. In production, run `npm run build`, then `npm start`; both web and API processes are started together.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Authentication
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Create an account at `/register`, enter the six-digit email code at `/verify-email`, and sign in at `/login`.
+- Access tokens are short-lived JWTs returned to the browser and held in memory. Refresh JWTs and opaque session tokens are HttpOnly, SameSite cookies; refresh tokens rotate on every refresh.
+- Active device sessions are stored in MongoDB. `/dashboard` lists sessions and supports signing out one device, the current device, or all devices.
+- Configure `AUTH_API_URL` if the API is hosted somewhere other than `http://localhost:4000`. In production, keep the API behind a same-origin HTTPS reverse proxy so browser cookies remain first-party.
+- Rate limits use the process-local memory store by default. Use a shared rate-limit store when running multiple API instances.
 
-## Learn More
+## API routes
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Create an unverified account and send an email OTP |
+| `POST` | `/api/auth/verify-email` | Verify the OTP and create a session |
+| `POST` | `/api/auth/resend-verification` | Send a new OTP for a pending account |
+| `POST` | `/api/auth/login` | Verify credentials and create a session |
+| `POST` | `/api/auth/refresh` | Rotate refresh JWT and issue an access JWT |
+| `POST` | `/api/auth/logout` | Revoke the current cookie-backed session |
+| `POST` | `/api/auth/logout-all` | Revoke all user sessions |
+| `GET` | `/api/auth/me` | Get the authenticated user |
+| `GET` | `/api/auth/sessions` | List active sessions |
+| `DELETE` | `/api/auth/sessions/:sessionId` | Revoke one session |
