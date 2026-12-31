@@ -1,7 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async rewrites() {
+    const authApiUrl = (process.env.AUTH_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
+
+    return [
+      {
+        source: "/api/auth/:path*",
+        destination: `${authApiUrl}/api/auth/:path*`,
+      },
+    ];
+  },
   experimental: {
     agentFeedback: true,
   },
